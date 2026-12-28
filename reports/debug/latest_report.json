@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-28T16:23:30+00:00",
+  "generated_utc": "2026-12-28T23:14:41+00:00",
   "query_profiles_version": "2026.11.2",
   "query_profiles": [
     "municipal_wastewater",
@@ -13,12 +13,12 @@
   "reports": [
     {
       "tag": "crawl_000000",
-      "generated_utc": "2026-12-28T16:23:30+00:00",
+      "generated_utc": "2026-12-28T23:14:41+00:00",
       "counters": {
         "uids_input": 1834,
-        "uids_new": 63,
-        "srr_emitted": 63,
-        "sra_uids_processed_ok": 63
+        "uids_new": 26,
+        "srr_emitted": 26,
+        "sra_uids_processed_ok": 26
       },
       "debug_files": {}
     }
