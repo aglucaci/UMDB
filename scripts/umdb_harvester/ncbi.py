@@ -246,7 +246,8 @@ def http_get(url: str, retries: int = 6) -> bytes:
             detail = _error_detail(exc)
             if detail:
                 last_err += f": {detail}"
-            if "api key invalid" in detail.lower() and "api_key=" in url:
+            # Wording varies: "API key invalid" (unknown), "API key status invalid" (seen for a real key).
+            if getattr(exc, "code", None) == 400 and "api key" in detail.lower() and "api_key=" in url:
                 _drop_rejected_key()
                 url = _without_key(url)
                 req = urllib.request.Request(url, headers=headers)

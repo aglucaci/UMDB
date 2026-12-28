@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Tag
 
 ### Fixed: harvests no longer fail when the NCBI API key is invalid (2026-12-28)
 - NCBI answers every request carrying a revoked or mistyped key with HTTP 400, which stopped the daily crawl. The harvester now warns, drops the key and continues at the keyless rate. NCBI's explanation is included in error messages, with the key redacted.
+- Starting the daily crawl workflow by hand with no query profiles no longer fails with `unrecognized arguments`.
 
 ### Changed: UMDB keeps its own browser of the live catalog (2026-11-20)
 - The website is back in `docs/` at https://aglucaci.github.io/UMDB/ (Explorer, Atlas, Analytics, record pages, Collections, Workspace), rebuilt after every harvest by `umdb export` and labelled on every page as the live, unreleased catalog. `umdb serve` is back; the workflows commit `docs/` and `reports/` again.
