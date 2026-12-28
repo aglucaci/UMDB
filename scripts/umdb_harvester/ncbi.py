@@ -1,5 +1,6 @@
 from __future__ import annotations
-import urllib.request, urllib.parse
+import json
+import urllib.error, urllib.request, urllib.parse
 import xml.etree.ElementTree as ET
 from typing import Any, Dict, List, Tuple
 
@@ -36,7 +37,8 @@ def _env_num(name: str, default: float) -> float:
         return default
 
 
-NCBI_RPS = _env_num("UMDB_NCBI_RPS", 8.0 if NCBI_API_KEY else 2.8)
+NO_KEY_RPS = 2.8
+NCBI_RPS = _env_num("UMDB_NCBI_RPS", 8.0 if NCBI_API_KEY else NO_KEY_RPS)
 NCBI_WORKERS = max(1, int(_env_num("UMDB_NCBI_WORKERS", 6)))
 _RATE_LOCK = threading.Lock()
 _NEXT_SLOT = [0.0]
@@ -177,6 +179,43 @@ CERT_HELP = (
 )
 
 
+def _error_detail(exc: Exception) -> str:
+    """NCBI's own explanation from an HTTP error body, without the API key
+    (NCBI echoes a rejected key back)."""
+    if not isinstance(exc, urllib.error.HTTPError):
+        return ""
+    try:
+        body = exc.read(4096).decode(errors="replace")
+    except Exception:
+        return ""
+    try:
+        detail = str(json.loads(body)["error"])
+    except (ValueError, KeyError, TypeError):
+        detail = re.sub(r"<[^>]+>", " ", body)
+    if NCBI_API_KEY:
+        detail = detail.replace(NCBI_API_KEY, "REDACTED")
+    return " ".join(_redact(detail).split())[:200]
+
+
+def _without_key(url: str) -> str:
+    base, _, query = url.partition("?")
+    return base + "?" + "&".join(p for p in query.split("&") if not p.startswith("api_key="))
+
+
+def _drop_rejected_key() -> None:
+    """NCBI rejected the API key: continue without one, at the keyless rate."""
+    global NCBI_API_KEY, NCBI_RPS, NCBI_RPS_TARGET
+    with _RATE_LOCK:
+        if not NCBI_API_KEY:
+            return  # another thread already handled it
+        NCBI_API_KEY = ""
+        NCBI_RPS = min(NCBI_RPS, NO_KEY_RPS)
+        NCBI_RPS_TARGET = min(NCBI_RPS_TARGET, NO_KEY_RPS)
+        rate = NCBI_RPS
+    warn(f"NCBI rejected NCBI_API_KEY as invalid; continuing without it at {rate:g} requests/s. "
+         "Create a new key in your NCBI account settings and update .env or the GitHub Actions secret.")
+
+
 def http_get(url: str, retries: int = 6) -> bytes:
     headers = {"User-Agent": f"{TOOL_NAME}/1.0 ({NCBI_EMAIL or 'no-email'})"}
     req = urllib.request.Request(url, headers=headers)
@@ -204,6 +243,14 @@ def http_get(url: str, retries: int = 6) -> bytes:
                     continue  # retry immediately with the extra roots; not a counted attempt
                 _stat("failures")
                 raise RuntimeError(f"{CERT_HELP} (error: {last_err})") from exc
+            detail = _error_detail(exc)
+            if detail:
+                last_err += f": {detail}"
+            if "api key invalid" in detail.lower() and "api_key=" in url:
+                _drop_rejected_key()
+                url = _without_key(url)
+                req = urllib.request.Request(url, headers=headers)
+                continue  # not a counted attempt; cannot repeat, the key is gone from the URL
             _stat("retries")
             attempt += 1
             if getattr(exc, "code", None) == 429:
