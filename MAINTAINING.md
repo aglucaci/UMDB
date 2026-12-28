@@ -162,6 +162,7 @@ Seen runs are skipped by default, so corrections NCBI submitters make to already
 | Workflow green, nothing new committed | The `.cli` invocation (see Known issue), or genuinely no new runs | Check the `[SUMMARY]` lines in the job log; no lines means nothing ran |
 | `CERTIFICATE_VERIFY_FAILED` / `self-signed certificate in certificate chain` | A network or security tool inspects HTTPS and presents its own root, which Python's CA bundle does not trust | On macOS UMDB retries automatically with the System keychain roots (still verified). If that fails, export your organisation's root as PEM and set `UMDB_CA_BUNDLE=/path/root.pem` in `.env`, or run off the inspecting network. Verification is never disabled |
 | `HTTP failed: https://eutils...` | NCBI rate limiting or an outage | Check that the API key is set; retry later. `http_get` already retries 6 times with backoff |
+| `NCBI rejected NCBI_API_KEY as invalid` | The key was revoked, replaced or mistyped | The run continues without it, about 3x slower. Create a key in your NCBI account settings and update the repository secret and `.env` |
 | `OPENAI_API_KEY is required` | AI curation requested without a key | Add the secret or `.env` entry, or drop `--ai-curate` |
 | Push rejected: file too large | A part file exceeded 100 MB | Lower `MAX_OUTPUT_BYTES`, rebuild, amend the commit |
 | UMDB site shows old numbers | Pages build lag, or the browser cache | Wait a few minutes; hard-refresh |

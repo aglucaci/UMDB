@@ -535,6 +535,58 @@ class SecretTests(unittest.TestCase):
         self.assertNotIn("SECRET", url)
 
 
+class RejectedKeyTests(unittest.TestCase):
+    URL = "https://e/esearch.fcgi?db=sra&api_key=SECRET&tool=t"
+
+    @staticmethod
+    def _http_400(url, body):
+        import io
+        import urllib.error
+        return urllib.error.HTTPError(url, 400, "Bad Request", {}, io.BytesIO(body))
+
+    def _patched(self, urlopen):
+        for target, name, value in ((ncbi, "NCBI_API_KEY", "SECRET"), (ncbi, "NCBI_RPS", 8.0),
+                                    (ncbi, "NCBI_RPS_TARGET", 8.0), (ncbi, "_throttle", lambda: None),
+                                    (ncbi, "_sleep_backoff", lambda n: None),
+                                    (ncbi.urllib.request, "urlopen", urlopen)):
+            patcher = mock.patch.object(target, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        patcher = mock.patch.object(ncbi, "warn")
+        self.addCleanup(patcher.stop)
+        return patcher.start()
+
+    def test_invalid_key_is_dropped_and_the_request_repeated(self):
+        import io
+        seen = []
+
+        def urlopen(req, **kw):
+            seen.append(req.full_url)
+            if "api_key=" in req.full_url:
+                raise self._http_400(req.full_url, b'{"error":"API key invalid","api-key":"SECRET"}')
+            return io.BytesIO(b"ok")
+
+        warn = self._patched(urlopen)
+        self.assertEqual(ncbi.http_get(self.URL), b"ok")
+        self.assertEqual(ncbi.http_get(self.URL), b"ok")  # URL built before the key was dropped
+        self.assertEqual(seen[1], "https://e/esearch.fcgi?db=sra&tool=t")
+        self.assertNotIn("api_key", ncbi._eutils_params({}))
+        self.assertEqual((ncbi.NCBI_RPS, ncbi.NCBI_RPS_TARGET), (2.8, 2.8))
+        self.assertEqual(warn.call_count, 1)
+        self.assertNotIn("SECRET", str(warn.call_args_list))
+
+    def test_other_errors_report_the_reason_without_the_key(self):
+        def urlopen(req, **kw):
+            raise self._http_400(req.full_url, b"bad term near SECRET")
+
+        self._patched(urlopen)
+        with self.assertRaises(RuntimeError) as ctx:
+            ncbi.http_get(self.URL, retries=2)
+        self.assertIn("bad term near REDACTED", str(ctx.exception))
+        self.assertNotIn("SECRET", str(ctx.exception))
+        self.assertEqual(ncbi.NCBI_API_KEY, "SECRET")
+
+
 class DateWindowTests(unittest.TestCase):
     def test_windows_cover_the_year_to_today(self):
         import datetime as dt
