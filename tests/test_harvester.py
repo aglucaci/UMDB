@@ -557,13 +557,19 @@ class RejectedKeyTests(unittest.TestCase):
         return patcher.start()
 
     def test_invalid_key_is_dropped_and_the_request_repeated(self):
+        self._check_key_dropped(b'{"error":"API key invalid","api-key":"SECRET"}')
+
+    def test_key_with_invalid_status_is_dropped(self):
+        self._check_key_dropped(b'{"error":"API key status invalid","api-key":"SECRET"}')
+
+    def _check_key_dropped(self, body):
         import io
         seen = []
 
         def urlopen(req, **kw):
             seen.append(req.full_url)
             if "api_key=" in req.full_url:
-                raise self._http_400(req.full_url, b'{"error":"API key invalid","api-key":"SECRET"}')
+                raise self._http_400(req.full_url, body)
             return io.BytesIO(b"ok")
 
         warn = self._patched(urlopen)
