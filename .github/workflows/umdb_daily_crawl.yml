@@ -40,6 +40,11 @@ on:
         required: false
         default: "0"
         type: string
+      stop_when_caught_up:
+        description: "Crawl mode: stop at the first page with nothing new (what the scheduled run does)"
+        required: false
+        default: false
+        type: boolean
       recent_days:
         description: "Recent-day window for daily mode"
         required: false
@@ -135,6 +140,10 @@ jobs:
             AI_MAX_RECORDS="${{ github.event.inputs.ai_max_records }}"
             YEAR="${{ github.event.inputs.year }}"
             mapfile -t PROFILE_ARGS < <(build_profile_args "${{ github.event.inputs.query_profiles }}")
+            STOP_ARGS=()
+            if [ "${{ github.event.inputs.stop_when_caught_up }}" = "true" ]; then
+              STOP_ARGS+=(--stop-when-caught-up)
+            fi
             AI_ARGS=()
             if [ "$AI_CURATE" = "true" ]; then
               AI_ARGS+=(--ai-curate --ai-max-records "$AI_MAX_RECORDS")
@@ -146,6 +155,7 @@ jobs:
                 --page-size "$PAGE_SIZE" \
                 --max-total "$MAX_TOTAL" \
                 --stop-after-new-srr "$STOP_AFTER_NEW_SRR" \
+                "${STOP_ARGS[@]}" \
                 --fetch-bioproject \
                 --fetch-biosample \
                 "${AI_ARGS[@]}" \
@@ -174,7 +184,7 @@ jobs:
             python3 -m scripts.umdb_harvester crawl \
               --sort date \
               --page-size 300 \
-              --stop-after-new-srr 25 \
+              --stop-when-caught-up \
               --fetch-bioproject \
               --fetch-biosample
           fi

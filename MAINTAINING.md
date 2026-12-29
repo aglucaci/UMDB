@@ -30,10 +30,10 @@ Harvests change the catalog, and UMDB's own site, continuously; UMA changes only
 
 | Workflow | Trigger | What it does |
 | --- | --- | --- |
-| [`umdb_daily_crawl.yml`](.github/workflows/umdb_daily_crawl.yml) | Daily 13:00 UTC; manual | Small date-sorted crawl (stops after 25 new runs), pushes the catalog, rebuilds `data/umdb.sqlite` and `docs/db`, commits `docs/` and `reports/` |
+| [`umdb_daily_crawl.yml`](.github/workflows/umdb_daily_crawl.yml) | Daily 13:00 UTC; manual | Small date-sorted crawl (300 results per profile per page, stops at the first page with nothing new), pushes the catalog, rebuilds `data/umdb.sqlite` and `docs/db`, commits `docs/` and `reports/` |
 | [`umdb_full_ai_curation.yml`](.github/workflows/umdb_full_ai_curation.yml) | Manual only | AI review of the whole catalog or one year, pushes the catalog, rebuilds the database and `docs/db`, commits `docs/` and `reports/` |
 
-Manual runs of the daily crawl can choose `crawl`, `daily` (recent N days) or `backfill-year`, along with query profiles, page size and optional AI curation.
+Manual runs of the daily crawl can choose `crawl`, `daily` (recent N days) or `backfill-year`, along with query profiles, page size and optional AI curation. To repeat the scheduled crawl by hand, set the page size to 300 and tick `stop_when_caught_up`.
 
 
 ### Repository secrets
