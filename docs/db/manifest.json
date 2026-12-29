@@ -1,15 +1,15 @@
 {
   "site_schema_version": "3.0.0",
   "database_schema_version": "1.1.0",
-  "generated_utc": "2026-12-28T23:21:16+00:00",
-  "database_built_utc": "2026-12-28T23:20:51+00:00",
+  "generated_utc": "2026-12-29T03:37:04+00:00",
+  "database_built_utc": "2026-12-29T03:36:37+00:00",
   "query_profiles_version": "2026.11.2",
   "eligibility_rules_version": "2026.11.6",
   "geo_rules_version": "2026.11.2",
   "geonames_downloaded_utc": "2026-11-16T11:54:16Z",
   "counts": {
-    "runs": 489887,
-    "biosamples": 418417,
+    "runs": 489888,
+    "biosamples": 418418,
     "projects": 11550,
     "sample_cube_rows": 34665,
     "run_cube_rows": 23812
@@ -37,13 +37,13 @@
       "bytes": 9687
     },
     "analytics.json": {
-      "bytes": 5905
+      "bytes": 5904
     }
   },
   "project_shards": {
     "dir": "p/",
     "count": 11551,
-    "bytes": 267926445
+    "bytes": 267927029
   },
   "accession_index": {
     "dir": "ix/",
