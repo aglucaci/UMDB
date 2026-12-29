@@ -131,7 +131,10 @@ def build_argparser() -> argparse.ArgumentParser:
     c.add_argument("--fetch-biosample", action="store_true")
     c.add_argument("--fetch-bioproject", action="store_true")
     c.add_argument("--runinfo-max-rows", type=int, default=200000)
-    c.add_argument("--stop-after-new-srr", type=int, default=0)
+    c.add_argument("--stop-after-new-srr", type=int, default=0,
+                   help="stop after the page that brings the total to N new runs; may leave older new records unread")
+    c.add_argument("--stop-when-caught-up", action="store_true",
+                   help="stop at the first page with no new experiments in any profile (needs --sort date, not --refresh)")
     c.add_argument("--sort", default="date")
     add_refresh_arg(c)
     add_db_arg(c)
@@ -211,7 +214,10 @@ def rebuild_database():
 
 
 def run():
-    args = build_argparser().parse_args()
+    ap = build_argparser()
+    args = ap.parse_args()
+    if getattr(args, "stop_when_caught_up", False) and (args.sort != "date" or args.refresh):
+        ap.error("--stop-when-caught-up needs --sort date and cannot be combined with --refresh")
     ensure_dirs()
 
     if args.cmd == "repair-bioprojects":
@@ -392,6 +398,8 @@ def run():
                 settings.append(f"max {num(args.max_total)} UIDs")
             if args.stop_after_new_srr:
                 settings.append(f"stop after {num(args.stop_after_new_srr)} new runs")
+            if args.stop_when_caught_up:
+                settings.append("stop when caught up")
         settings.append(f"NCBI {ncbi_mod.NCBI_RPS:g} req/s, {ncbi_mod.NCBI_WORKERS} parallel")
         settings.append(paint("REFRESH: re-fetching records already held", "warn") if args.refresh else "new records only")
         settings.append("BioSample " + ("on" if args.fetch_biosample else paint("off", "warn")))
@@ -639,6 +647,12 @@ def run():
 
                 if args.stop_after_new_srr and new_srr_total >= args.stop_after_new_srr:
                     log(f"Stopping: reached --stop-after-new-srr={args.stop_after_new_srr}")
+                    break
+                # Results are newest first, so a page of known experiments means everything
+                # newer is held. Counts experiments, not runs: some have no runs, and failed
+                # ones must not look like the end.
+                if args.stop_when_caught_up and not report["counters"].get("uids_new", 0):
+                    log("Caught up: no new experiments on this page")
                     break
 
                 retstart += args.page_size

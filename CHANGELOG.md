@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Tag
 
 ## [Unreleased]
 
+### Fixed: the daily crawl no longer skips records on busy days (2026-12-29)
+- The scheduled crawl stopped after the page that brought it to 25 new runs, so when a profile had more than one page (300) of new experiments the older ones could be missed for good. It now uses the new `umdb crawl --stop-when-caught-up`, which keeps paging until a page has no new experiments in any profile.
+
 ### Fixed: harvests no longer fail when the NCBI API key is invalid (2026-12-28)
 - NCBI answers every request carrying a revoked or mistyped key with HTTP 400, which stopped the daily crawl. The harvester now warns, drops the key and continues at the keyless rate. NCBI's explanation is included in error messages, with the key redacted.
 - Starting the daily crawl workflow by hand with no query profiles no longer fails with `unrecognized arguments`.

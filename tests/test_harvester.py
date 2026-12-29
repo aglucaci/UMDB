@@ -593,6 +593,54 @@ class RejectedKeyTests(unittest.TestCase):
         self.assertEqual(ncbi.NCBI_API_KEY, "SECRET")
 
 
+class CrawlStopTests(unittest.TestCase):
+    """Drives the real crawl loop over a fake, newest-first result list (offline)."""
+
+    def crawl(self, *extra, known=(), no_runs=(), hits=10):
+        from umdb_harvester import cli
+        pages, seen = [], set(known)
+
+        def search(db, term, retstart, retmax, sort=""):
+            return [str(i) for i in range(hits)][retstart:retstart + retmax], hits, ""
+
+        def ingest(uids, **kw):
+            new = [u for u in uids if u not in seen]
+            seen.update(new)
+            pages.append(uids)
+            return [], {"counters": {"uids_new": len(new), "srr_emitted": len([u for u in new if u not in no_runs])}}
+
+        argv = ["umdb", "crawl", "--no-db", "--page-size", "2", "--query-profile", "transit", *extra]
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(cli, "ensure_dirs"), \
+             mock.patch.object(cli, "load_set", return_value=set()), \
+             mock.patch.object(cli, "read_json", return_value={}), mock.patch.object(cli, "write_json"), \
+             mock.patch.object(cli, "write_latest_srr_safe"), mock.patch.object(cli, "append_jsonl"), \
+             mock.patch.object(cli, "esearch_history", side_effect=search), \
+             mock.patch.object(cli, "esummary_sra", return_value=({}, "")), \
+             mock.patch.object(cli, "ingest_uids_to_srr", side_effect=ingest):
+            cli.run()
+        return len(pages), seen
+
+    def test_run_count_limit_leaves_new_records_behind(self):
+        _, seen = self.crawl("--stop-after-new-srr", "1", known="6789")
+        self.assertNotIn("5", seen)
+
+    def test_caught_up_reads_every_new_record_then_one_known_page(self):
+        pages, seen = self.crawl("--stop-when-caught-up", known="6789")
+        self.assertEqual(seen, set("0123456789"))
+        self.assertEqual(pages, 4)
+
+    def test_caught_up_stops_at_once_when_nothing_is_new(self):
+        self.assertEqual(self.crawl("--stop-when-caught-up", known="0123456789")[0], 1)
+
+    def test_new_experiments_without_runs_do_not_end_the_crawl(self):
+        self.assertIn("5", self.crawl("--stop-when-caught-up", known="6789", no_runs="0123")[1])
+
+    def test_caught_up_rejects_options_that_break_the_rule(self):
+        for extra in (["--refresh"], ["--sort", "relevance"]):
+            with self.assertRaises(SystemExit), mock.patch("sys.stderr"):
+                self.crawl("--stop-when-caught-up", *extra)
+
+
 class DateWindowTests(unittest.TestCase):
     def test_windows_cover_the_year_to_today(self):
         import datetime as dt
