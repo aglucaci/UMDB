@@ -1,34 +1,34 @@
 {
   "site_schema_version": "3.0.0",
   "database_schema_version": "1.1.0",
-  "generated_utc": "2026-12-31T20:35:07+00:00",
-  "database_built_utc": "2026-12-31T20:34:40+00:00",
+  "generated_utc": "2027-01-01T20:51:15+00:00",
+  "database_built_utc": "2027-01-01T20:50:48+00:00",
   "query_profiles_version": "2026.11.2",
   "eligibility_rules_version": "2026.11.6",
   "geo_rules_version": "2026.11.2",
   "geonames_downloaded_utc": "2026-11-16T11:54:16Z",
   "counts": {
-    "runs": 490266,
-    "biosamples": 418776,
-    "projects": 11560,
-    "sample_cube_rows": 34683,
-    "run_cube_rows": 23831
+    "runs": 490371,
+    "biosamples": 418881,
+    "projects": 11563,
+    "sample_cube_rows": 34692,
+    "run_cube_rows": 23839
   },
   "files": {
     "summary.json": {
-      "bytes": 44904
+      "bytes": 44930
     },
     "geo.json": {
       "bytes": 168472
     },
     "samples.json": {
-      "bytes": 2030936
+      "bytes": 2031479
     },
     "cube.json": {
-      "bytes": 1380541
+      "bytes": 1380997
     },
     "projects.json": {
-      "bytes": 2075173
+      "bytes": 2075916
     },
     "srr_records_manifest.json": {
       "bytes": 123
@@ -37,13 +37,13 @@
       "bytes": 9687
     },
     "analytics.json": {
-      "bytes": 5898
+      "bytes": 5901
     }
   },
   "project_shards": {
     "dir": "p/",
-    "count": 11561,
-    "bytes": 268130054
+    "count": 11564,
+    "bytes": 268215155
   },
   "accession_index": {
     "dir": "ix/",
